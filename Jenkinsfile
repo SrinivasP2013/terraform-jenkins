@@ -38,10 +38,10 @@ pipeline {
         stage('Terraform Plan') {
             steps {
                 sh '''
-                terraform plan -input=false \
-                -var="filename=${FILE_NAME}" \
-                -var="content=${FILE_CONTENT}" \
-                -out=tfplan
+                    terraform plan -input=false \
+                    -var="filename=${FILE_NAME}" \
+                    -var="content=${FILE_CONTENT}" \
+                    -out=tfplan
                 '''
             }
         }
@@ -55,16 +55,21 @@ pipeline {
         stage('Verify Resource') {
             steps {
                 sh '''
-                ls -l "${FILE_NAME}"
-                cat "${FILE_NAME}"
-                terraform state list
+                    ls -l "${FILE_NAME}"
+                    cat "${FILE_NAME}"
+                    terraform state list
                 '''
             }
         }
 
         stage('Terraform Destroy Plan') {
             steps {
-                sh 'terraform plan -destroy -input=false -out=tfplan-destroy'
+                sh '''
+                    terraform plan -destroy -input=false \
+                    -var="filename=${FILE_NAME}" \
+                    -var="content=${FILE_CONTENT}" \
+                    -out=tfplan-destroy
+                '''
             }
         }
 
@@ -75,16 +80,12 @@ pipeline {
             }
         }
 
-       stage('Terraform Destroy Plan') {
-    steps {
-        sh '''
-        terraform plan -destroy -input=false \
-        -var="filename=${FILE_NAME}" \
-        -var="content=${FILE_CONTENT}" \
-        -out=tfplan-destroy
-        '''
+        stage('Terraform Destroy') {
+            steps {
+                sh 'terraform apply -input=false -auto-approve tfplan-destroy'
+            }
+        }
     }
-} 
 
     post {
         success {
@@ -95,4 +96,4 @@ pipeline {
             echo 'Terraform pipeline failed!'
         }
     }
-
+}
