@@ -75,12 +75,16 @@ pipeline {
             }
         }
 
-        stage('Terraform Destroy') {
-            steps {
-                sh 'terraform apply -input=false -auto-approve tfplan-destroy'
-            }
-        }
+       stage('Terraform Destroy Plan') {
+    steps {
+        sh '''
+        terraform plan -destroy -input=false \
+        -var="filename=${FILE_NAME}" \
+        -var="content=${FILE_CONTENT}" \
+        -out=tfplan-destroy
+        '''
     }
+} 
 
     post {
         success {
@@ -91,4 +95,4 @@ pipeline {
             echo 'Terraform pipeline failed!'
         }
     }
-}
+
