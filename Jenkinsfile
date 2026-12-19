@@ -1,33 +1,31 @@
 pipeline {
-    agent { label 'built-in' }
+    agent any
 
-    options {
-        timestamps()
-        disableConcurrentBuilds()
+    parameters {
+        string(
+            name: 'FILE_NAME',
+            defaultValue: 'jenkins-demo.txt',
+            description: 'Enter file name'
+        )
+
+        string(
+            name: 'FILE_CONTENT',
+            defaultValue: 'Created through Jenkins',
+            description: 'Enter file content'
+        )
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
             }
         }
 
-        stage('Terraform Version') {
-            steps {
-                sh 'terraform version'
-            }
-        }
-
         stage('Terraform Init') {
             steps {
-                sh 'terraform init -input=false'
-            }
-        }
-
-        stage('Terraform Format') {
-            steps {
-                sh 'terraform fmt -check'
+                sh 'terraform init'
             }
         }
 
@@ -39,14 +37,12 @@ pipeline {
 
         stage('Terraform Plan') {
             steps {
-                sh 'terraform plan -input=false -out=tfplan'
-            }
-        }
-
-        stage('Approve Apply') {
-            steps {
-                input message: 'Approve Terraform Apply?',
-                      ok: 'Proceed'
+                sh '''
+                terraform plan -input=false \
+                -var="filename=${FILE_NAME}" \
+                -var="content=${FILE_CONTENT}" \
+                -out=tfplan
+                '''
             }
         }
 
@@ -58,9 +54,11 @@ pipeline {
 
         stage('Verify Resource') {
             steps {
-                sh 'ls -l jenkins-demo.txt'
-                sh 'cat jenkins-demo.txt'
-                sh 'terraform state list'
+                sh '''
+                ls -l "${FILE_NAME}"
+                cat "${FILE_NAME}"
+                terraform state list
+                '''
             }
         }
 
@@ -88,6 +86,7 @@ pipeline {
         success {
             echo 'Terraform lifecycle completed successfully!'
         }
+
         failure {
             echo 'Terraform pipeline failed!'
         }

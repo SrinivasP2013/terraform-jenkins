@@ -10,6 +10,6 @@ terraform {
 provider "local" {}
 
 resource "local_file" "demo" {
-  filename = "${path.module}/jenkins-demo.txt"
-  content  = "Terraform integrated with Jenkins successfully!"
+  filename = "${path.module}/${var.filename}"
+  content  = var.content
 }
